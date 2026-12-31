@@ -5,6 +5,7 @@ import path from 'node:path';
 import {randomBytes} from 'node:crypto';
 import {Store} from './store.mjs';
 import {replay} from '../fixtures/demo.mjs';
+import {probe} from '../scripts/probe-tikfinity.mjs';
 const base=path.join(path.dirname(fileURLToPath(import.meta.url)),'..');
 const demo=process.argv.includes('--demo');
 const dataDir=path.resolve(process.env.TTBM_DATA_DIR||path.join(base,'data',demo?'review':'local'));mkdirSync(dataDir,{recursive:true});
@@ -12,6 +13,7 @@ const store=new Store(path.join(dataDir,'ttbm.sqlite')),token=randomBytes(24).to
 if(demo&&!store.snapshot().sessions.length){
  store.start();replay(store);store.note('101','지난 방송에 노래 신청을 자주 해줌. 감사 인사 챙기기.');store.promise('101','다음 방송 때 신청곡 다시 불러주기','');store.note('102','처음 들어온 뒤 구독 이벤트가 관찰됨.');
 }
+let lastProbe=null,probePending=null;
 const mime={'/':'text/html; charset=utf-8','/app.js':'application/javascript; charset=utf-8','/styles.css':'text/css; charset=utf-8'};
 function json(res,status,obj){res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(obj))}
 async function body(req){let s='';for await(const chunk of req){s+=chunk;if(s.length>20000)throw Error('입력 크기 초과')}return JSON.parse(s||'{}')}
@@ -21,10 +23,14 @@ const server=createServer(async(req,res)=>{
   const url=new URL(req.url,origin);
   if(req.method==='GET'&&mime[url.pathname]){const file=url.pathname==='/'?'index.html':url.pathname.slice(1);let text=readFileSync(path.join(base,'public',file),'utf8');if(file==='index.html')text=text.replace('__SESSION_TOKEN__',token);res.writeHead(200,{'Content-Type':mime[url.pathname],'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'"});return res.end(text)}
   if(req.headers['x-ttbm-token']!==token)return json(res,403,{error:'로컬 세션 확인 필요'});
-  if(req.method==='GET'&&url.pathname==='/api/state')return json(res,200,{...store.snapshot(),demo,connection:'REPLAY',database:'SQLite · local only'});
+  if(req.method==='GET'&&url.pathname==='/api/state')return json(res,200,{...store.snapshot(),demo,connection:'REPLAY',connectionProbe:lastProbe,database:'SQLite · local only'});
   if(req.method==='GET'&&url.pathname==='/api/fan')return json(res,200,store.fan(url.searchParams.get('id')));
   if(req.method!=='POST'||req.headers.origin!==origin||!req.headers['content-type']?.startsWith('application/json'))return json(res,403,{error:'허용되지 않은 요청'});
   const b=await body(req);
+  if(url.pathname==='/api/probe'){
+   if(!probePending)probePending=probe('ws://localhost:21213/',2500).then(result=>{lastProbe={...result,checkedAt:new Date().toISOString()};return lastProbe}).finally(()=>{probePending=null});
+   return json(res,200,await probePending);
+  }
   switch(url.pathname){
    case '/api/start':store.start();break;
    case '/api/replay':if(!demo)throw Error('검수 모드 전용');replay(store);break;

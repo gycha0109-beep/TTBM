@@ -34,3 +34,5 @@ table{border-collapse:collapse;width:100%;color:#f2f1f6}th,td{border-bottom:1px 
 ::selection{background:#bca7f8;color:#17131e}
 ::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-track{background:#111217}::-webkit-scrollbar-thumb{background:#474956;border-radius:8px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.source.connected{background:#183529;color:#80dcb2}.settings-row>.row{margin-top:10px;margin-bottom:8px}
