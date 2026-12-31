@@ -6,7 +6,7 @@ The product direction is to capture identifiable LIVE activity locally, build fa
 
 ## Current phase
 
-Planning and contract definition. No production implementation exists yet.
+Local MVP review implemented (not production or release-ready). See [LOCAL_MVP_REVIEW](docs/LOCAL_MVP_REVIEW.md). The prototype uses Node 24 built-in SQLite and a localhost desktop web shell; the planned Tauri/React release remains a future milestone.
 
 ## Documentation
 
