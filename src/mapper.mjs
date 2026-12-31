@@ -2,7 +2,7 @@ import {createHash,randomUUID} from 'node:crypto';
 const txt=(v,max=500)=>typeof v==='string'?v.slice(0,max):'';
 const sid=v=>typeof v==='string'&&v.length<=128&&v.trim()?v:typeof v==='number'&&Number.isSafeInteger(v)?String(v):null;
 const integer=(v,min=0,max=1e7)=>Number.isSafeInteger(v)&&v>=min&&v<=max?v:null;
-const known=new Set(['chat','gift','follow','subscribe','like','share','member','roomUser']);
+const known=new Set(['chat','gift','follow','subscribe','like','share','member','sticker','roomUser']);
 export function mapEvent(raw,received=new Date().toISOString()){
  if(!raw||typeof raw!=='object'||typeof raw.event!=='string'||!raw.data||typeof raw.data!=='object'||Array.isArray(raw.data))return {valid:false,type:'malformed',raw};
  const d=raw.data,type=raw.event==='roomUser'?'room_snapshot':known.has(raw.event)?raw.event:'unknown';
@@ -21,6 +21,7 @@ export function mapEvent(raw,received=new Date().toISOString()){
  }
  if(type==='chat'&&(!event.payload.text||!user))event.valid=false;
  if(['member','follow','subscribe','like','share'].includes(type)&&!user)event.valid=false;
+ if(type==='sticker'){event.payload={name:txt(d.stickerName,100)};if(!user||!event.payload.name)event.valid=false;}
  if(type==='like')event.payload={count:integer(d.likeCount,1,1000000)};
  if(type==='subscribe')event.payload={months:integer(d.subMonth,1,1000),tier:txt(d.tier,50)};
  if(type==='room_snapshot')event.payload={viewerCount:integer(d.viewerCount,0,1e8)};

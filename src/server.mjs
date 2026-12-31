@@ -17,7 +17,7 @@ if(demo&&!store.snapshot().sessions.length){
  store.start();replay(store);store.note('101','지난 방송에 노래 신청을 자주 해줌. 감사 인사 챙기기.');store.promise('101','다음 방송 때 신청곡 다시 불러주기','');store.note('102','처음 들어온 뒤 구독 이벤트가 관찰됨.');
 }
 let lastProbe=null,probePending=null,lab=null;
-const mime={'/':'text/html; charset=utf-8','/app.js':'application/javascript; charset=utf-8','/styles.css':'text/css; charset=utf-8','/monitor.html':'text/html; charset=utf-8','/monitor.js':'application/javascript; charset=utf-8','/recap.js':'application/javascript; charset=utf-8','/export.js':'application/javascript; charset=utf-8'};
+const mime={'/':'text/html; charset=utf-8','/app.js':'application/javascript; charset=utf-8','/styles.css':'text/css; charset=utf-8','/monitor.html':'text/html; charset=utf-8','/monitor.js':'application/javascript; charset=utf-8','/recap.js':'application/javascript; charset=utf-8','/export.js':'application/javascript; charset=utf-8','/pdf.js':'application/javascript; charset=utf-8','/i18n.js':'application/javascript; charset=utf-8'};
 function json(res,status,obj){res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(obj))}
 async function body(req){let s='';for await(const chunk of req){s+=chunk;if(s.length>(req.url==='/api/restore'?30000000:20000))throw Error('입력 크기 초과')}return JSON.parse(s||'{}')}
 const server=createServer(async(req,res)=>{
@@ -29,6 +29,7 @@ const server=createServer(async(req,res)=>{
   if(req.method==='GET'&&url.pathname==='/api/state')return json(res,200,{...store.snapshot(),demo,connection:'REPLAY',connectionProbe:lastProbe,syntheticLab:lab?.state()||null,database:'SQLite · local only'});
   if(req.method==='GET'&&url.pathname==='/api/monitor'){const s=store.snapshot();return json(res,200,{demo,session:s.session,events:(url.searchParams.get('private')==='1'?s.events.slice(0,30):[]).map(e=>({type:e.type,occurred:e.occurred,fan_id:e.fan_id,name:e.name,handle:e.handle,payload:e.payload})),stats:s.sessions.find(x=>x.id===s.session?.id)||null,lab:lab?.state()||null})}
   if(req.method==='GET'&&url.pathname==='/api/share-preview'){const x=store.session(url.searchParams.get('id'));return json(res,200,{demo,date:x.session.started,ended:x.session.ended,participantCount:x.participants.length,total:x.rank.reduce((a,r)=>a+r.total,0),gap:!!x.session.gap})}
+  if(req.method==='GET'&&url.pathname==='/api/analytics')return json(res,200,store.analytics(Number(url.searchParams.get('days')||7)));
   if(req.method==='GET'&&url.pathname==='/api/retention-preview')return json(res,200,store.retentionPreview(Number(url.searchParams.get('days'))));
   if(req.method==='GET'&&url.pathname==='/api/export')return json(res,200,store.export());
   if(req.method==='GET'&&url.pathname==='/api/session')return json(res,200,store.session(url.searchParams.get('id')));
